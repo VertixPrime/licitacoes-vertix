@@ -269,7 +269,7 @@ def resumo() -> dict[str, Any]:
                 "SELECT COALESCE(SUM(valor_estimado),0) FROM oportunidades WHERE recomendacao='participar' "
                 "AND status NOT IN ('descartada','encerrada') AND (data_encerramento IS NULL OR data_encerramento >= ?)", a),
             "participando": um("SELECT COUNT(*) FROM oportunidades WHERE status='participando'"),
-            "ultima_coleta": um("SELECT MAX(fim) FROM execucoes WHERE tipo='coleta' AND erro IS NULL"),
+            "ultima_coleta": um("SELECT MAX(fim) FROM execucoes WHERE tipo IN ('coleta','incremental')"),
         }
 
 

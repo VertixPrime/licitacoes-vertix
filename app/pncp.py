@@ -105,6 +105,36 @@ class ClientePNCP:
             pagina += 1
             time.sleep(self.pausa)
 
+    def publicadas(self, modalidade: int, dias_atras: int = 2, uf: str | None = None) -> Iterator[dict[str, Any]]:
+        """Contratações publicadas nos últimos dias (varredura incremental, poucas páginas)."""
+        if config.PNCP_FIXTURE:
+            yield from _fixture(modalidade, uf)
+            return
+        hoje = date.today()
+        pagina = 1
+        while True:
+            params: dict[str, Any] = {
+                "dataInicial": (hoje - timedelta(days=dias_atras)).strftime("%Y%m%d"),
+                "dataFinal": hoje.strftime("%Y%m%d"),
+                "codigoModalidadeContratacao": modalidade,
+                "pagina": pagina,
+                "tamanhoPagina": TAMANHO_PAGINA,
+            }
+            if uf:
+                params["uf"] = uf
+            dados = self._get(f"{config.PNCP_CONSULTA_URL}/v1/contratacoes/publicacao", params)
+            if not dados or not dados.get("data"):
+                return
+            yield from dados["data"]
+            total_paginas = dados.get("totalPaginas") or 1
+            if pagina == 1:
+                log.info("Modalidade %s (publicadas em %d dias): %s registros em %s páginas",
+                         modalidade, dias_atras, dados.get("totalRegistros"), total_paginas)
+            if pagina >= total_paginas:
+                return
+            pagina += 1
+            time.sleep(self.pausa)
+
     def itens(self, cnpj: str, ano: int, sequencial: int) -> list[dict[str, Any]]:
         """Itens da contratação (descrição, quantidade, valor unitário)."""
         if config.PNCP_FIXTURE:

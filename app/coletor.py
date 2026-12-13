@@ -11,13 +11,33 @@ from .pncp import ClientePNCP, normalizar
 log = logging.getLogger(__name__)
 
 
-def coletar() -> dict[str, int]:
-    """Varre o PNCP e grava as oportunidades com alguma aderência aos CNAEs."""
+def precisa_varredura_completa() -> bool:
+    """Completa se nunca rodou ou se a última completa tem mais de 20h."""
+    with db.conexao() as con:
+        ultima = con.execute(
+            "SELECT MAX(fim) FROM execucoes WHERE tipo='coleta' AND fim IS NOT NULL AND lidos > 0"
+        ).fetchone()[0]
+    if not ultima:
+        return True
+    from datetime import datetime, timedelta
+    return datetime.fromisoformat(ultima) < datetime.now() - timedelta(hours=20)
+
+
+def coletar(completa: bool | None = None) -> dict[str, int]:
+    """Varre o PNCP e grava as oportunidades com alguma aderência aos CNAEs.
+
+    completa=True  -> todas as contratações com propostas abertas (pesado, 1x/dia)
+    completa=False -> só as publicadas nos últimos 2 dias (leve, a cada ciclo)
+    None           -> decide sozinho
+    """
     db.iniciar()
     perfil = config.recarregar_perfil()
     busca = perfil.get("busca", {})
     ufs = busca.get("ufs") or [None]
-    exec_id = db.registrar_execucao("coleta")
+    if completa is None:
+        completa = precisa_varredura_completa()
+    exec_id = db.registrar_execucao("coleta" if completa else "incremental")
+    log.info("Varredura %s", "COMPLETA (propostas abertas)" if completa else "incremental (publicadas em 2 dias)")
     cont = {"lidos": 0, "novos": 0, "relevantes": 0}
     falhas: list[str] = []
     cliente = ClientePNCP()
@@ -28,7 +48,12 @@ def coletar() -> dict[str, int]:
                 lidos_mod = 0
                 try:
                     # processa página a página: se cair no meio, o que já veio fica salvo
-                    for bruto in cliente.contratacoes_abertas(modalidade, busca.get("dias_a_frente", 90), uf):
+                    fonte = (
+                        cliente.contratacoes_abertas(modalidade, busca.get("dias_a_frente", 90), uf)
+                        if completa
+                        else cliente.publicadas(modalidade, 2, uf)
+                    )
+                    for bruto in fonte:
                         lidos_mod += 1
                         cont["lidos"] += 1
                         op = normalizar(bruto)

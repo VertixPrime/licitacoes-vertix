@@ -1,6 +1,7 @@
 """Linha de comando e agendador.
 
-  python -m app.cli coletar      # varre o PNCP e faz a triagem
+  python -m app.cli coletar      # varre o PNCP (decide completa/incremental sozinho)
+  python -m app.cli coletar --completa | --rapida
   python -m app.cli analisar     # roda o agente de IA nas triadas
   python -m app.cli alertar      # envia o resumo por e-mail/webhook
   python -m app.cli ciclo        # coletar + analisar + alertar
@@ -59,7 +60,7 @@ def main(argv: list[str]) -> None:
     db.iniciar()
     cmd = argv[1] if len(argv) > 1 else "ciclo"
     if cmd == "coletar":
-        coletor.coletar()
+        coletor.coletar(completa=True if "--completa" in argv else (False if "--rapida" in argv else None))
     elif cmd == "analisar":
         coletor.analisar_pendentes(int(argv[2]) if len(argv) > 2 else None)
     elif cmd == "alertar":

@@ -159,7 +159,7 @@ def coletar_agora():
 
     def rodar() -> None:
         try:
-            coletor.coletar()
+            coletor.coletar(completa=False)  # botão do painel: só novidades (rápido)
             coletor.analisar_pendentes()
         finally:
             _coleta_rodando.release()
