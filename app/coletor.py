@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 from . import agente, config, db, filtro
 from .pncp import ClientePNCP, normalizar
 
 log = logging.getLogger(__name__)
+PAUSA_IA = config.env_int("PAUSA_IA_SEGUNDOS", 3)  # respiro entre chamadas à OpenAI
 
 
 def precisa_varredura_completa() -> bool:
@@ -102,9 +104,14 @@ def analisar_pendentes(limite: int | None = None) -> int:
                 itens = cliente.itens(op["orgao_cnpj"], op["ano_compra"], op["sequencial_compra"])
             try:
                 analise = agente.analisar(op, itens)
+            except agente.SemCreditoOpenAI as e:
+                log.error("%s Análises interrompidas neste ciclo.", e)
+                break
             except Exception as e:  # noqa: BLE001
                 log.warning("IA falhou em %s: %s", op["id"], e)
                 continue
+            finally:
+                time.sleep(PAUSA_IA)
             if itens:
                 analise["qtd_itens"] = len(itens)
             db.salvar_analise(op["id"], analise)

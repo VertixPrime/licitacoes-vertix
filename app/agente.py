@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 import httpx
@@ -16,6 +17,14 @@ from . import config
 log = logging.getLogger(__name__)
 
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+
+
+class LimiteOpenAI(Exception):
+    """Muitas chamadas por minuto (429 de taxa)."""
+
+
+class SemCreditoOpenAI(Exception):
+    """Conta sem crédito (429 insufficient_quota)."""
 
 
 def _perfil_texto() -> str:
@@ -99,14 +108,41 @@ def _chamar(mensagens: list[dict[str, str]], json_mode: bool = True, max_tokens:
     }
     if json_mode:
         corpo["response_format"] = {"type": "json_object"}
-    r = httpx.post(
-        OPENAI_URL,
-        headers={"Authorization": f"Bearer {config.OPENAI_API_KEY}"},
-        json=corpo,
-        timeout=90,
-    )
-    r.raise_for_status()
-    return r.json()["choices"][0]["message"]["content"]
+    espera = 10.0
+    for tentativa in range(1, 5):
+        r = httpx.post(
+            OPENAI_URL,
+            headers={"Authorization": f"Bearer {config.OPENAI_API_KEY}"},
+            json=corpo,
+            timeout=90,
+        )
+        if r.status_code == 429:
+            erro = _erro_openai(r)
+            if erro.get("code") == "insufficient_quota" or erro.get("type") == "insufficient_quota":
+                raise SemCreditoOpenAI(
+                    "A conta da OpenAI está sem crédito/cota. Adicione saldo em "
+                    "platform.openai.com > Settings > Billing."
+                )
+            if tentativa < 4:
+                retry = r.headers.get("retry-after", "")
+                pausa = max(espera, float(retry) if retry.replace(".", "", 1).isdigit() else 0)
+                log.warning("OpenAI limitou as chamadas (429), aguardando %.0fs", pausa)
+                time.sleep(pausa)
+                espera *= 2
+                continue
+            raise LimiteOpenAI("A OpenAI está limitando as chamadas por minuto. Tente de novo em alguns minutos.")
+        if r.status_code == 401:
+            raise RuntimeError("OPENAI_API_KEY inválida (401). Confira a chave no .env.")
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"]
+    raise LimiteOpenAI("A OpenAI está limitando as chamadas por minuto.")
+
+
+def _erro_openai(r: httpx.Response) -> dict[str, Any]:
+    try:
+        return (r.json() or {}).get("error") or {}
+    except ValueError:
+        return {}
 
 
 def analisar(op: dict[str, Any], itens: list[dict[str, Any]] | None = None) -> dict[str, Any]:

@@ -88,6 +88,7 @@ def test_analise_ia_e_alerta(monkeypatch):
         return {"score": 90 if bom else 30, "recomendacao": "participar" if bom else "descartar",
                 "resumo": "x", "por_que": "y", "produto_vertix": "VX Voice" if bom else None, "modelo": "falso"}
     monkeypatch.setattr(agente, "analisar", falso)
+    monkeypatch.setattr(coletor, "PAUSA_IA", 0)
     assert coletor.analisar_pendentes() > 0
 
     enviados = []
@@ -115,3 +116,22 @@ def test_requisicao_real_monta_parametros(monkeypatch):
     assert url.endswith("/v1/contratacoes/proposta")
     assert p["tamanhoPagina"] <= 50
     assert p["codigoModalidadeContratacao"] == 6 and p["uf"] == "BA" and len(p["dataFinal"]) == 8
+
+
+def test_openai_sem_credito_e_limite(monkeypatch):
+    import httpx
+    from app import agente, config
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "x")
+    monkeypatch.setattr(agente.time, "sleep", lambda s: None)
+    req = httpx.Request("POST", agente.OPENAI_URL)
+    sem_credito = httpx.Response(429, json={"error": {"code": "insufficient_quota", "type": "insufficient_quota"}}, request=req)
+    monkeypatch.setattr(agente.httpx, "post", lambda *a, **k: sem_credito)
+    with pytest.raises(agente.SemCreditoOpenAI):
+        agente._chamar([{"role": "user", "content": "oi"}])
+
+    respostas = iter([
+        httpx.Response(429, json={"error": {"code": "rate_limit_exceeded"}}, request=req),
+        httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]}, request=req),
+    ])
+    monkeypatch.setattr(agente.httpx, "post", lambda *a, **k: next(respostas))
+    assert agente._chamar([{"role": "user", "content": "oi"}]) == "{}"

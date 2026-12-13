@@ -131,12 +131,14 @@ def mudar_status(op_id: str, status: Annotated[str, Form()], notas: Annotated[st
     return RedirectResponse(voltar or f"/oportunidade/{op_id}", status_code=303)
 
 
-@app.post("/oportunidade/{op_id:path}/analisar", dependencies=[Auth])
-def analisar_agora(op_id: str):
+@app.post("/oportunidade/{op_id:path}/analisar", response_class=HTMLResponse, dependencies=[Auth])
+def analisar_agora(request: Request, op_id: str):
     try:
         coletor.reanalisar(op_id)
+    except (agente.SemCreditoOpenAI, agente.LimiteOpenAI) as e:
+        return detalhe(request, op_id, resposta=f"Não foi possível analisar agora: {e}")
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(502, f"Falha na análise: {e}") from e
+        return detalhe(request, op_id, resposta=f"Falha na análise: {e}")
     return RedirectResponse(f"/oportunidade/{op_id}", status_code=303)
 
 
