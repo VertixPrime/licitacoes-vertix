@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Instala/atualiza o sistema de licitações na VPS (Ubuntu/Debian).
-# Uso:  sudo bash deploy/instalar_vps.sh licitacoes.vertixprime.com seu-email@vertixprime.com
+# Uso:  sudo bash deploy/instalar_vps.sh licita.vertixprime.com seu-email@vertixprime.com
 set -euo pipefail
 
-DOMINIO="${1:-licitacoes.vertixprime.com}"
+DOMINIO="${1:-licita.vertixprime.com}"
 EMAIL_CERT="${2:-comercial@vertixprime.com}"
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$DIR"

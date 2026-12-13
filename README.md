@@ -39,7 +39,7 @@ Painel web  +  resumo diário (e-mail / webhook)
 
 ## Subir na VPS (Docker)
 
-Atalho: `sudo bash deploy/instalar_vps.sh licitacoes.vertixprime.com`. Na primeira vez, ele cria o `.env` com uma senha do painel; preencha o arquivo e rode de novo. Para atualizar depois: `bash deploy/atualizar.sh`.
+Atalho: `sudo bash deploy/instalar_vps.sh licita.vertixprime.com`. Na primeira vez, ele cria o `.env` com uma senha do painel; preencha o arquivo e rode de novo. Para atualizar depois: `bash deploy/atualizar.sh`.
 
 Passo a passo manual:
 
@@ -52,7 +52,7 @@ docker compose logs -f agente   # acompanha a primeira coleta
 
 Sobem dois serviços:
 
-- **painel**: FastAPI em `127.0.0.1:8010`. Publique atrás do Nginx ou do Caddy com HTTPS, por exemplo em `licitacoes.vertixprime.com`.
+- **painel**: FastAPI em `127.0.0.1:8010`. Publique atrás do Nginx ou do Caddy com HTTPS, por exemplo em `licita.vertixprime.com`.
 - **agente**: faz a coleta a cada `INTERVALO_COLETA_HORAS`, roda a análise de IA e manda o resumo às `HORA_RESUMO_DIARIO`.
 
 O banco SQLite fica em `./dados/` e o perfil em `./config/`. Os dois são volumes, então dá para editar o YAML sem rebuild.
@@ -61,7 +61,7 @@ Exemplo de Nginx:
 
 ```nginx
 server {
-  server_name licitacoes.vertixprime.com;
+  server_name licita.vertixprime.com;
   location / { proxy_pass http://127.0.0.1:8010; proxy_set_header Host $host; proxy_read_timeout 120s; }
 }
 ```
