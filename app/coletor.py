@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from . import agente, config, db, filtro
-from .pncp import ClientePNCP, ErroPNCP, normalizar
+from .pncp import ClientePNCP, normalizar
 
 log = logging.getLogger(__name__)
 
@@ -19,32 +19,36 @@ def coletar() -> dict[str, int]:
     ufs = busca.get("ufs") or [None]
     exec_id = db.registrar_execucao("coleta")
     cont = {"lidos": 0, "novos": 0, "relevantes": 0}
+    falhas: list[str] = []
     cliente = ClientePNCP()
     try:
         for modalidade in busca.get("modalidades", [6, 8]):
             for uf in ufs:
                 log.info("Coletando modalidade %s%s", modalidade, f" / {uf}" if uf else " / Brasil")
+                lidos_mod = 0
                 try:
-                    registros = list(cliente.contratacoes_abertas(modalidade, busca.get("dias_a_frente", 90), uf))
-                except ErroPNCP as e:
-                    log.error("Modalidade %s ignorada: %s", modalidade, e)
+                    # processa página a página: se cair no meio, o que já veio fica salvo
+                    for bruto in cliente.contratacoes_abertas(modalidade, busca.get("dias_a_frente", 90), uf):
+                        lidos_mod += 1
+                        cont["lidos"] += 1
+                        op = normalizar(bruto)
+                        if op.get("data_encerramento") and op["data_encerramento"] < db.agora():
+                            continue  # propostas já encerradas
+                        triagem = filtro.avaliar(op)
+                        if triagem["score_filtro"] <= 0:
+                            continue  # fora do perfil: nem guarda, mantém o banco enxuto
+                        op.update(triagem)
+                        cont["relevantes"] += 1
+                        if db.upsert_oportunidade(op):
+                            cont["novos"] += 1
+                except Exception as e:  # noqa: BLE001
+                    falhas.append(f"modalidade {modalidade}: {e}")
+                    log.error("Modalidade %s interrompida após %d registros: %s", modalidade, lidos_mod, e)
                     continue
-                log.info("Modalidade %s: %d registros", modalidade, len(registros))
-                for bruto in registros:
-                    cont["lidos"] += 1
-                    op = normalizar(bruto)
-                    if op.get("data_encerramento") and op["data_encerramento"] < db.agora():
-                        continue  # propostas já encerradas
-                    triagem = filtro.avaliar(op)
-                    if triagem["score_filtro"] <= 0:
-                        continue  # fora do perfil: nem guarda, mantém o banco enxuto
-                    op.update(triagem)
-                    cont["relevantes"] += 1
-                    if db.upsert_oportunidade(op):
-                        cont["novos"] += 1
+                log.info("Modalidade %s concluída: %d registros lidos", modalidade, lidos_mod)
         db.encerrar_vencidas()
-        db.finalizar_execucao(exec_id, **cont)
-        log.info("Coleta concluída: %s", cont)
+        db.finalizar_execucao(exec_id, **cont, erro="; ".join(falhas)[:500] or None)
+        log.info("Coleta concluída: %s%s", cont, f" | falhas: {len(falhas)}" if falhas else "")
         return cont
     except Exception as e:  # noqa: BLE001
         db.finalizar_execucao(exec_id, **cont, erro=str(e)[:500])

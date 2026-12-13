@@ -38,19 +38,25 @@ class ErroPNCP(Exception):
 
 
 class ClientePNCP:
-    def __init__(self, timeout: float = 60.0, pausa: float = 0.4, tentativas: int = 4):
+    def __init__(self, timeout: float = 60.0, pausa: float = 1.2, tentativas: int = 7):
         self.http = httpx.Client(timeout=timeout, headers=HEADERS, follow_redirects=True)
         self.pausa = pausa
         self.tentativas = tentativas
 
     def _get(self, url: str, params: dict[str, Any] | None = None) -> Any:
-        espera = 2.0
+        espera = 5.0
         for tentativa in range(1, self.tentativas + 1):
             try:
                 r = self.http.get(url, params=params)
                 if r.status_code == 204 or not r.content:
                     return None
-                if r.status_code in (429, 500, 502, 503, 504):
+                if r.status_code == 429:
+                    # limite de requisições: respeita Retry-After e desacelera de vez
+                    retry = r.headers.get("Retry-After", "")
+                    espera = max(espera, float(retry) if retry.isdigit() else 0)
+                    self.pausa = min(self.pausa * 1.5, 5.0)
+                    raise httpx.HTTPStatusError("HTTP 429", request=r.request, response=r)
+                if r.status_code in (500, 502, 503, 504):
                     raise httpx.HTTPStatusError(f"HTTP {r.status_code}", request=r.request, response=r)
                 if 400 <= r.status_code < 500:
                     # erro de parâmetro: repetir não resolve; mostra a mensagem do PNCP
@@ -61,7 +67,7 @@ class ClientePNCP:
                     raise
                 log.warning("PNCP falhou (%s), tentativa %d/%d em %.0fs", e, tentativa, self.tentativas, espera)
                 time.sleep(espera)
-                espera *= 2
+                espera = min(espera * 2, 120)
         return None
 
     def contratacoes_abertas(
