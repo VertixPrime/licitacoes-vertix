@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Licitações · Vertix Prime{% endblock %}</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--txt:#0f172a;--mut:#64748b;--borda:#e2e8f0;--pri:#4f46e5;--pri2:#eef2ff;
+        --ok:#047857;--okbg:#ecfdf5;--av:#b45309;--avbg:#fffbeb;--no:#b91c1c;--nobg:#fef2f2}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{background:#0f172a;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px}
+  header a{color:#fff;text-decoration:none} header .marca{font-weight:700;letter-spacing:.2px}
+  header .sub{color:#94a3b8;font-size:13px} header form{margin-left:auto}
+  main{max-width:1240px;margin:0 auto;padding:20px 24px 60px}
+  a{color:var(--pri)} .mut{color:var(--mut)} .peq{font-size:12px}
+  .card{background:var(--card);border:1px solid var(--borda);border-radius:10px;padding:16px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+  .filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:14px}
+  .filtros label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+  input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--borda);border-radius:7px;background:#fff;color:var(--txt)}
+  button,.btn{font:inherit;padding:7px 14px;border-radius:7px;border:1px solid var(--pri);background:var(--pri);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn.sec,button.sec{background:#fff;color:var(--pri)}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--borda);border-radius:10px;overflow:hidden}
+  th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;background:#f8fafc;padding:9px 10px;border-bottom:1px solid var(--borda)}
+  td{padding:10px;border-bottom:1px solid var(--borda);vertical-align:top} tr:last-child td{border-bottom:0}
+  tr.lnk:hover td{background:#fafbff}
+  .score{display:inline-block;min-width:36px;text-align:center;font-weight:700;border-radius:6px;padding:2px 6px}
+  .s-alto{background:var(--okbg);color:var(--ok)} .s-med{background:var(--avbg);color:var(--av)} .s-bx{background:#f1f5f9;color:var(--mut)}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--pri2);color:var(--pri);margin:2px 3px 0 0}
+  .rec-participar{background:var(--okbg);color:var(--ok)} .rec-avaliar{background:var(--avbg);color:var(--av)} .rec-descartar{background:var(--nobg);color:var(--no)}
+  .urg{color:var(--no);font-weight:600}
+  .obj{max-width:520px}
+  .grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  dl{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0} dt{color:var(--mut)} dd{margin:0}
+  h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:0 0 10px}
+  ul{margin:6px 0 0;padding-left:18px}
+  .resp{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--borda);border-radius:8px;padding:12px;margin-top:10px}
+  .pag{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  @media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.obj{max-width:none}}
+</style>
+</head>
+<body>
+<header>
+  <a href="/" class="marca">Vertix Prime · Licitações</a>
+  <span class="sub">Agente de oportunidades em todo o Brasil (PNCP)</span>
+  <form method="post" action="/coletar"><button class="sec" type="submit">Buscar agora</button></form>
+</header>
+<main>{% block corpo %}{% endblock %}</main>
+</body>
+</html>

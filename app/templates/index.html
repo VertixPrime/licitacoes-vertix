@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block corpo %}
+{% set msg = request.query_params.get('msg') %}
+{% if msg == 'coleta-iniciada' %}<div class="card" style="margin-bottom:12px">Busca iniciada em segundo plano. Atualize a página em alguns minutos.</div>{% endif %}
+{% if msg == 'coleta-em-andamento' %}<div class="card" style="margin-bottom:12px">Já existe uma busca em andamento.</div>{% endif %}
+
+<div class="kpis">
+  <div class="card kpi"><div class="mut peq">Oportunidades abertas no perfil</div><div class="v">{{ resumo.abertas_relevantes }}</div></div>
+  <div class="card kpi"><div class="mut peq">Recomendadas pelo agente</div><div class="v">{{ resumo.recomendadas }}</div></div>
+  <div class="card kpi"><div class="mut peq">Valor estimado das recomendadas</div><div class="v">{{ (resumo.valor_recomendadas | brl) if resumo.valor_recomendadas else "R$ 0,00" }}</div></div>
+  <div class="card kpi"><div class="mut peq">Participando · última coleta</div><div class="v">{{ resumo.participando }} <span class="mut peq">· {{ resumo.ultima_coleta | data_br }}</span></div></div>
+</div>
+
+<form class="filtros" method="get">
+  <label>Busca<input name="q" value="{{ f.q }}" placeholder="objeto, órgão, cidade"></label>
+  <label>UF<select name="uf"><option value="">Brasil</option>{% for u in ufs %}<option {{ 'selected' if f.uf==u }}>{{ u }}</option>{% endfor %}</select></label>
+  <label>Área<select name="grupo"><option value="">Todas</option>{% for k,n in grupos.items() %}<option value="{{ k }}" {{ 'selected' if f.grupo==k }}>{{ n }}</option>{% endfor %}</select></label>
+  <label>Modalidade<select name="modalidade"><option value="0">Todas</option>{% for k,n in modalidades.items() %}<option value="{{ k }}" {{ 'selected' if f.modalidade==k }}>{{ n }}</option>{% endfor %}</select></label>
+  <label>Status<select name="status"><option value="">Em aberto</option>{% for k,n in status_opcoes.items() %}<option value="{{ k }}" {{ 'selected' if f.status==k }}>{{ n }}</option>{% endfor %}</select></label>
+  <label>Score mín.<input type="number" name="score" value="{{ f.score }}" min="0" max="100" style="width:80px"></label>
+  <label>Ordenar<select name="ordem">
+    {% for k,n in {'score':'Melhor score','prazo':'Prazo mais próximo','valor':'Maior valor','recentes':'Mais recentes'}.items() %}
+    <option value="{{ k }}" {{ 'selected' if f.ordem==k }}>{{ n }}</option>{% endfor %}</select></label>
+  <button type="submit">Filtrar</button>
+  <a class="btn sec" href="/">Limpar</a>
+</form>
+
+<div class="mut peq" style="margin-bottom:6px">{{ total }} oportunidade(s){% if not tem_ia %} · agente de IA desligado (configure OPENAI_API_KEY){% endif %}</div>
+<table>
+  <tr><th>Score</th><th>Objeto</th><th>Órgão / local</th><th>Valor</th><th>Encerra</th><th>Status</th></tr>
+  {% for r in rows %}
+  {% set sc = r.score_ia if r.score_ia is not none else r.score_filtro %}
+  <tr class="lnk">
+    <td><span class="score {{ 's-alto' if sc>=70 else ('s-med' if sc>=40 else 's-bx') }}">{{ sc }}</span>
+      {% if r.recomendacao %}<div><span class="tag rec-{{ r.recomendacao }}">{{ r.recomendacao }}</span></div>{% endif %}</td>
+    <td class="obj"><a href="/oportunidade/{{ r.id }}">{{ (r.objeto or '')[:220] }}{{ '…' if (r.objeto or '')|length > 220 }}</a>
+      <div>{% for g in (r.grupos | json) %}<span class="tag">{{ grupos.get(g, g) }}</span>{% endfor %}</div></td>
+    <td>{{ r.orgao_nome }}<div class="mut peq">{{ r.municipio }}/{{ r.uf }} · {{ r.modalidade }}</div></td>
+    <td style="white-space:nowrap">{{ r.valor_estimado | brl }}</td>
+    <td>{{ r.data_encerramento | data_br }}</td>
+    <td class="peq">{{ status_opcoes.get(r.status, r.status) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="mut">Nenhuma oportunidade com esses filtros. Clique em "Buscar agora" para fazer a primeira coleta.</td></tr>
+  {% endfor %}
+</table>
+{% if paginas > 1 %}
+<div class="pag">
+  {% for p in range(1, paginas+1) %}{% if p <= 12 or p == paginas %}
+  <a class="btn {{ '' if p==pagina else 'sec' }}" href="?{% for k,v in f.items() %}{{ k }}={{ v }}&{% endfor %}pagina={{ p }}">{{ p }}</a>
+  {% endif %}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

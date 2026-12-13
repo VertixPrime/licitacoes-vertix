@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block titulo %}{{ (op.objeto or '')[:60] }} · Licitações{% endblock %}
+{% block corpo %}
+<p><a href="javascript:history.back()">← voltar</a></p>
+<h1>{{ op.orgao_nome }}</h1>
+<div class="mut" style="margin-bottom:14px">{{ op.municipio }}/{{ op.uf }} · {{ esferas.get(op.esfera, op.esfera) }} · {{ op.modalidade }}{% if op.modo_disputa %} ({{ op.modo_disputa }}){% endif %} · nº {{ op.numero_compra }}/{{ op.ano_compra }}</div>
+
+<div class="grid2">
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>Objeto</h2>
+      <div>{{ op.objeto }}</div>
+      {% if op.info_complementar %}<div class="mut" style="margin-top:8px">{{ op.info_complementar }}</div>{% endif %}
+      <div style="margin-top:10px">{% for g in grupos_op %}<span class="tag">{{ grupos.get(g, g) }}</span>{% endfor %}</div>
+      <div class="mut peq" style="margin-top:6px">Termos encontrados: {{ termos_op | join(', ') }}</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Análise do agente</h2>
+      {% if analise %}
+        <div style="margin-bottom:8px"><span class="score {{ 's-alto' if analise.score>=70 else ('s-med' if analise.score>=40 else 's-bx') }}">{{ analise.score }}</span>
+          <span class="tag rec-{{ analise.recomendacao }}">{{ analise.recomendacao }}</span>
+          {% if analise.produto_vertix %}<span class="tag">{{ analise.produto_vertix }}</span>{% endif %}</div>
+        <p><b>Resumo:</b> {{ analise.resumo }}</p>
+        <p><b>Por quê:</b> {{ analise.por_que }}</p>
+        {% if analise.parte_aderente %}<p><b>Parte aderente:</b> {{ analise.parte_aderente }}</p>{% endif %}
+        {% if analise.cnaes_aderentes %}<p><b>CNAEs:</b> {{ analise.cnaes_aderentes | join(', ') }}</p>{% endif %}
+        {% for titulo, chave in [('Exigências prováveis','exigencias_provaveis'),('Riscos','riscos'),('Próximos passos','proximos_passos')] %}
+          {% if analise[chave] %}<b>{{ titulo }}</b><ul>{% for x in analise[chave] %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+        {% endfor %}
+        <div class="mut peq" style="margin-top:8px">Modelo {{ analise.modelo }} · {{ op.analisado_em | data_br }}{% if analise.qtd_itens %} · {{ analise.qtd_itens }} itens lidos{% endif %}</div>
+      {% else %}
+        <div class="mut">Ainda não analisada pela IA (score do filtro: {{ op.score_filtro }}).</div>
+      {% endif %}
+      {% if tem_ia %}
+      <form method="post" action="/oportunidade/{{ op.id }}/analisar" style="margin-top:10px"><button class="sec">{{ 'Reanalisar' if analise else 'Analisar agora' }}</button></form>
+      {% endif %}
+    </div>
+
+    {% if tem_ia %}
+    <div class="card">
+      <h2>Pergunte ao agente</h2>
+      <form method="post" action="/oportunidade/{{ op.id }}/perguntar" style="display:flex;gap:8px">
+        <input name="pergunta" required style="flex:1" placeholder="Ex.: o VX Voice atende? Que atestados devo separar?">
+        <button>Perguntar</button>
+      </form>
+      {% if resposta %}<div class="resp">{{ resposta }}</div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <dl>
+        <dt>Valor estimado</dt><dd><b>{{ op.valor_estimado | brl }}</b></dd>
+        <dt>Propostas desde</dt><dd>{{ op.data_abertura | data_br }}</dd>
+        <dt>Encerramento</dt><dd><b>{{ op.data_encerramento | data_br }}</b></dd>
+        <dt>Publicado</dt><dd>{{ op.data_publicacao | data_br }}</dd>
+        <dt>Registro de preços</dt><dd>{{ 'Sim' if op.srp else 'Não' }}</dd>
+        <dt>Situação</dt><dd>{{ op.situacao or '-' }}</dd>
+        <dt>Processo</dt><dd>{{ op.processo or '-' }}</dd>
+        <dt>Controle PNCP</dt><dd class="peq">{{ op.id }}</dd>
+      </dl>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        {% if op.link_pncp %}<a class="btn" href="{{ op.link_pncp }}" target="_blank" rel="noopener">Edital no PNCP</a>{% endif %}
+        {% if op.link_origem %}<a class="btn sec" href="{{ op.link_origem }}" target="_blank" rel="noopener">Sistema de disputa</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pipeline comercial</h2>
+      <form method="post" action="/oportunidade/{{ op.id }}/status">
+        <select name="status" style="width:100%;margin-bottom:8px">
+          {% for k,n in status_opcoes.items() %}<option value="{{ k }}" {{ 'selected' if op.status==k }}>{{ n }}</option>{% endfor %}
+        </select>
+        <textarea name="notas" rows="4" style="width:100%;margin-bottom:8px" placeholder="Notas internas">{{ op.notas or '' }}</textarea>
+        <button>Salvar</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

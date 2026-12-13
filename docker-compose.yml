@@ -1,0 +1,23 @@
+services:
+  painel:
+    build: .
+    env_file: .env
+    environment:
+      - DB_PATH=/srv/dados/licitacoes.db
+    volumes:
+      - ./dados:/srv/dados
+      - ./config:/srv/config
+    ports:
+      - "127.0.0.1:8010:8000"   # exponha via Nginx/Caddy com HTTPS
+    restart: unless-stopped
+
+  agente:
+    build: .
+    command: ["python", "-m", "app.cli", "agendar"]
+    env_file: .env
+    environment:
+      - DB_PATH=/srv/dados/licitacoes.db
+    volumes:
+      - ./dados:/srv/dados
+      - ./config:/srv/config
+    restart: unless-stopped

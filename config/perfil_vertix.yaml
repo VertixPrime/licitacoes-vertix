@@ -1,0 +1,318 @@
+# Perfil da empresa usado pelo filtro e pelo agente de IA.
+# Edite à vontade: palavras-chave, pesos e modalidades são lidos a cada execução.
+
+empresa:
+  razao_social: VERTIX PRIME TECNOLOGIA LTDA
+  cnpj: "22.203.559/0001-51"
+  porte: ME
+  sede: "Salvador/BA (expansão no Oeste Baiano: Luís Eduardo Magalhães e Barreiras)"
+  produtos:
+    - "VX Chat: agente de IA de atendimento via WhatsApp, Instagram e Facebook (agenda, envia catálogos, fecha vendas)"
+    - "VX Voice: PABX digital em nuvem com IA, app e softphone"
+    - "Argus Omnis: segurança e controle de acessos"
+    - "Desenvolvimento de sistemas, apps e portais sob encomenda"
+    - "Serviços de TI: suporte, redes, cabeamento, computadores, Linux, segurança"
+
+# Onde buscar
+busca:
+  # Códigos de modalidade do PNCP:
+  # 1 Leilão eletrônico | 2 Diálogo competitivo | 3 Concurso | 4 Concorrência eletrônica
+  # 5 Concorrência presencial | 6 Pregão eletrônico | 7 Pregão presencial | 8 Dispensa
+  # 9 Inexigibilidade | 10 Manifestação de interesse | 11 Pré-qualificação | 12 Credenciamento
+  modalidades: [6, 8, 4, 7, 5, 12, 2]
+  ufs: []                 # vazio = Brasil inteiro. Ex.: ["BA", "SE", "PE"]
+  ufs_prioritarias: ["BA"] # ganham bônus no score
+  dias_a_frente: 90        # janela de encerramento de propostas consultada
+  valor_minimo: 0          # ignora contratações estimadas abaixo disso (0 = sem limite)
+  score_minimo_ia: 25      # só vai para o agente de IA quem passar deste score do filtro
+
+# Grupos de atividade = CNAEs agrupados por tipo de objeto que aparece em edital.
+# peso: quanto um acerto nesse grupo vale (core do negócio pesa mais).
+grupos:
+  software:
+    nome: Software, sistemas e plataformas
+    peso: 30
+    cnaes: ["6201-5/01", "6202-3/00", "6203-1/00", "6204-0/00", "6209-1/00", "6311-9/00", "6319-4/00", "6399-2/00"]
+    termos:
+      - software
+      - sistema de gestao
+      - sistema integrado
+      - sistema informatizado
+      - sistemas informatizados
+      - solucao tecnologica
+      - solucao de tecnologia
+      - licenca de uso
+      - licencas de uso
+      - licenciamento de software
+      - cessao de direito de uso
+      - desenvolvimento de sistema
+      - desenvolvimento de software
+      - fabrica de software
+      - aplicativo
+      - aplicativo movel
+      - plataforma digital
+      - plataforma web
+      - plataforma tecnologica
+      - portal da transparencia
+      - portal institucional
+      - sitio eletronico
+      - website
+      - hospedagem de site
+      - hospedagem de sistemas
+      - computacao em nuvem
+      - nuvem
+      - saas
+      - data center
+      - banco de dados
+      - business intelligence
+      - gestao eletronica de documentos
+      - digitalizacao de documentos
+      - assinatura digital
+      - protocolo eletronico
+      - prontuario eletronico
+      - gestao escolar
+      - gestao de saude
+      - nota fiscal eletronica
+      - ouvidoria
+      - tecnologia da informacao
+      - servicos de ti
+      - outsourcing de ti
+      - suporte tecnico
+      - service desk
+      - help desk
+  atendimento_ia:
+    nome: Atendimento digital e IA (VX Chat)
+    peso: 40
+    cnaes: ["6202-3/00", "6203-1/00", "6311-9/00"]
+    termos:
+      - chatbot
+      - chat bot
+      - assistente virtual
+      - atendimento virtual
+      - atendimento automatizado
+      - atendimento digital
+      - inteligencia artificial
+      - whatsapp
+      - omnichannel
+      - omnicanal
+      - central de atendimento
+      - atendimento ao cidadao
+      - agendamento online
+      - agendamento eletronico
+      - autoatendimento
+  telefonia_voz:
+    nome: Telefonia, VoIP e PABX (VX Voice)
+    peso: 40
+    cnaes: ["6110-8/01", "6190-6/02", "6190-6/99"]
+    termos:
+      - telefonia
+      - telefonia ip
+      - telefonia fixa
+      - voip
+      - voz sobre ip
+      - pabx
+      - pabx virtual
+      - central telefonica
+      - centrais telefonicas
+      - ramais
+      - call center
+      - contact center
+      - "0800"
+      - tronco sip
+      - troncos sip
+      - softphone
+      - ura
+      - unidade de resposta audivel
+      - gravacao de chamadas
+  redes_cabeamento:
+    nome: Redes, internet e cabeamento
+    peso: 25
+    cnaes: ["4321-5/00", "6190-6/99", "6209-1/00"]
+    termos:
+      - cabeamento estruturado
+      - rede logica
+      - redes logicas
+      - fibra optica
+      - link de internet
+      - link dedicado
+      - internet dedicada
+      - acesso a internet
+      - conectividade
+      - wi-fi
+      - wifi
+      - rede sem fio
+      - firewall
+      - seguranca da informacao
+      - vpn
+  hardware:
+    nome: Equipamentos e suprimentos de informática/telefonia
+    peso: 20
+    cnaes: ["4651-6/01", "4651-6/02", "4652-4/00", "4751-2/01", "4752-1/00"]
+    termos:
+      - equipamentos de informatica
+      - material de informatica
+      - suprimentos de informatica
+      - computador
+      - computadores
+      - microcomputador
+      - microcomputadores
+      - notebook
+      - notebooks
+      - desktop
+      - monitor
+      - monitores
+      - impressora
+      - impressoras
+      - toner
+      - cartucho
+      - cartuchos
+      - servidor de rede
+      - servidores
+      - switch
+      - switches
+      - roteador
+      - roteadores
+      - nobreak
+      - nobreaks
+      - tablet
+      - tablets
+      - smartphone
+      - aparelho celular
+      - aparelhos telefonicos
+      - telefone ip
+      - headset
+      - perifericos
+      - componentes eletronicos
+  locacao_equipamentos:
+    nome: Locação de equipamentos e outsourcing de impressão
+    peso: 20
+    cnaes: ["7733-1/00"]
+    termos:
+      - locacao de impressoras
+      - locacao de computadores
+      - locacao de equipamentos de informatica
+      - locacao de notebooks
+      - outsourcing de impressao
+      - servico de impressao
+      - impressao corporativa
+      - copias e impressoes
+  manutencao_ti:
+    nome: Manutenção de computadores e equipamentos
+    peso: 20
+    cnaes: ["9511-8/00", "9512-6/00", "6209-1/00"]
+    termos:
+      - manutencao de computadores
+      - manutencao de equipamentos de informatica
+      - manutencao preventiva e corretiva de equipamentos de informatica
+      - assistencia tecnica em informatica
+      - manutencao de impressoras
+      - manutencao de equipamentos de comunicacao
+      - manutencao de centrais telefonicas
+  seguranca_eletronica:
+    nome: Segurança eletrônica e controle de acesso (Argus Omnis)
+    peso: 30
+    cnaes: ["8020-0/01"]
+    termos:
+      - monitoramento eletronico
+      - videomonitoramento
+      - video monitoramento
+      - cftv
+      - circuito fechado de televisao
+      - cameras de seguranca
+      - cameras de monitoramento
+      - controle de acesso
+      - reconhecimento facial
+      - catraca
+      - catracas
+      - alarme
+      - alarmes
+      - cerca eletrica
+      - leitura de placas
+      - cercamento eletronico
+  geo:
+    nome: Geoprocessamento, topografia e aerofotogrametria
+    peso: 20
+    cnaes: ["7119-7/01", "7119-7/03", "7420-0/02", "7210-0/00"]
+    termos:
+      - geoprocessamento
+      - georreferenciamento
+      - topografia
+      - topografico
+      - cartografia
+      - aerofotogrametria
+      - aerolevantamento
+      - ortofoto
+      - drone
+      - drones
+      - cadastro multifinalitario
+      - cadastro imobiliario
+      - recadastramento imobiliario
+      - planta generica de valores
+      - desenho tecnico
+  consultoria_treinamento:
+    nome: Consultoria, treinamento e publicidade
+    peso: 12
+    cnaes: ["7020-4/00", "8599-6/04", "7319-0/04", "7490-1/04", "7490-1/99"]
+    termos:
+      - consultoria em gestao
+      - consultoria em tecnologia
+      - assessoria em tecnologia
+      - mapeamento de processos
+      - capacitacao em informatica
+      - curso de informatica
+      - treinamento em informatica
+      - capacitacao de servidores
+      - treinamento de servidores
+      - inclusao digital
+      - consultoria em publicidade
+  veiculos:
+    nome: Locação de veículos e transporte de passageiros
+    peso: 15
+    cnaes: ["7711-0/00", "4923-0/02"]
+    termos:
+      - locacao de veiculo
+      - locacao de veiculos
+      - locacao de automoveis
+      - veiculo com motorista
+      - veiculos com motorista
+      - transporte de passageiros
+      - transporte de servidores
+  eletrica:
+    nome: Instalação e manutenção elétrica
+    peso: 10
+    cnaes: ["4321-5/00"]
+    termos:
+      - instalacao eletrica
+      - instalacoes eletricas
+      - manutencao eletrica
+      - manutencao predial eletrica
+
+# Termos que indicam objeto fora do perfil: tiram pontos (não eliminam sozinhos,
+# porque um edital pode misturar lotes).
+negativos:
+  peso: 25
+  termos:
+    - pavimentacao
+    - construcao de
+    - obra de
+    - obras de
+    - reforma de
+    - generos alimenticios
+    - merenda
+    - medicamentos
+    - material hospitalar
+    - material medico
+    - combustivel
+    - combustiveis
+    - pneus
+    - material de limpeza
+    - material de construcao
+    - aquisicao de veiculos
+    - mobiliario
+    - uniformes
+    - coleta de lixo
+    - residuos solidos
+    - limpeza urbana
+    - exames laboratoriais
+    - servicos medicos
+    - transporte escolar
