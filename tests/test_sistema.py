@@ -55,7 +55,7 @@ def test_pipeline_coleta_e_painel():
 
     cont = coletor.coletar()
     assert cont["lidos"] == 12
-    assert cont["relevantes"] == 9          # merenda, obra e medicamentos ficam de fora
+    assert cont["relevantes"] == 8          # merenda, obra, medicamentos e a já encerrada ficam de fora
     rows, total = db.listar(limite=50)
     ids = [r["id"] for r in rows]
     assert total == 8                       # a de software encerrada em nov não aparece como aberta
@@ -113,4 +113,5 @@ def test_requisicao_real_monta_parametros(monkeypatch):
     assert len(res) == 2 and len(chamadas) == 2
     url, p = chamadas[0]
     assert url.endswith("/v1/contratacoes/proposta")
+    assert p["tamanhoPagina"] <= 50
     assert p["codigoModalidadeContratacao"] == 6 and p["uf"] == "BA" and len(p["dataFinal"]) == 8

@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from . import agente, config, db, filtro
-from .pncp import ClientePNCP, normalizar
+from .pncp import ClientePNCP, ErroPNCP, normalizar
 
 log = logging.getLogger(__name__)
 
@@ -24,9 +24,17 @@ def coletar() -> dict[str, int]:
         for modalidade in busca.get("modalidades", [6, 8]):
             for uf in ufs:
                 log.info("Coletando modalidade %s%s", modalidade, f" / {uf}" if uf else " / Brasil")
-                for bruto in cliente.contratacoes_abertas(modalidade, busca.get("dias_a_frente", 90), uf):
+                try:
+                    registros = list(cliente.contratacoes_abertas(modalidade, busca.get("dias_a_frente", 90), uf))
+                except ErroPNCP as e:
+                    log.error("Modalidade %s ignorada: %s", modalidade, e)
+                    continue
+                log.info("Modalidade %s: %d registros", modalidade, len(registros))
+                for bruto in registros:
                     cont["lidos"] += 1
                     op = normalizar(bruto)
+                    if op.get("data_encerramento") and op["data_encerramento"] < db.agora():
+                        continue  # propostas já encerradas
                     triagem = filtro.avaliar(op)
                     if triagem["score_filtro"] <= 0:
                         continue  # fora do perfil: nem guarda, mantém o banco enxuto

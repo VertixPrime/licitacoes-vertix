@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from datetime import date, timedelta
+from datetime import date
 from typing import Any, Iterator
 
 import httpx
@@ -29,6 +29,14 @@ ESFERAS = {"F": "Federal", "E": "Estadual", "M": "Municipal", "D": "Distrital"}
 HEADERS = {"accept": "application/json", "user-agent": "VertixPrime-Licitacoes/1.0"}
 
 
+# Limite real da API de consulta (o manual fala em 500, mas acima de 50 dá 400).
+TAMANHO_PAGINA = 50
+
+
+class ErroPNCP(Exception):
+    """Erro 4xx do PNCP (parâmetro inválido)."""
+
+
 class ClientePNCP:
     def __init__(self, timeout: float = 60.0, pausa: float = 0.4, tentativas: int = 4):
         self.http = httpx.Client(timeout=timeout, headers=HEADERS, follow_redirects=True)
@@ -44,7 +52,9 @@ class ClientePNCP:
                     return None
                 if r.status_code in (429, 500, 502, 503, 504):
                     raise httpx.HTTPStatusError(f"HTTP {r.status_code}", request=r.request, response=r)
-                r.raise_for_status()
+                if 400 <= r.status_code < 500:
+                    # erro de parâmetro: repetir não resolve; mostra a mensagem do PNCP
+                    raise ErroPNCP(f"PNCP recusou ({r.status_code}): {r.text[:300]} | {r.url}")
                 return r.json()
             except (httpx.HTTPError, json.JSONDecodeError) as e:
                 if tentativa == self.tentativas:
@@ -61,14 +71,16 @@ class ClientePNCP:
         if config.PNCP_FIXTURE:
             yield from _fixture(modalidade, uf)
             return
-        data_final = (date.today() + timedelta(days=dias_a_frente)).strftime("%Y%m%d")
+        # Com a data de hoje o PNCP devolve as contratações com propostas ainda abertas.
+        # Encerradas são descartadas no coletor; dias_a_frente fica só por compatibilidade.
+        data_final = date.today().strftime("%Y%m%d")
         pagina = 1
         while True:
             params: dict[str, Any] = {
                 "dataFinal": data_final,
                 "codigoModalidadeContratacao": modalidade,
                 "pagina": pagina,
-                "tamanhoPagina": 100,
+                "tamanhoPagina": TAMANHO_PAGINA,
             }
             if uf:
                 params["uf"] = uf
