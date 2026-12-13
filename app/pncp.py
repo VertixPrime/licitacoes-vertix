@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Iterator
 
 import httpx
@@ -71,9 +71,9 @@ class ClientePNCP:
         if config.PNCP_FIXTURE:
             yield from _fixture(modalidade, uf)
             return
-        # Com a data de hoje o PNCP devolve as contratações com propostas ainda abertas.
-        # Encerradas são descartadas no coletor; dias_a_frente fica só por compatibilidade.
-        data_final = date.today().strftime("%Y%m%d")
+        # O PNCP devolve as contratações abertas cujo encerramento de propostas vai até
+        # dataFinal. Por isso consultamos hoje + dias_a_frente (padrão 90).
+        data_final = (date.today() + timedelta(days=dias_a_frente)).strftime("%Y%m%d")
         pagina = 1
         while True:
             params: dict[str, Any] = {
@@ -89,6 +89,11 @@ class ClientePNCP:
                 return
             yield from dados["data"]
             total_paginas = dados.get("totalPaginas") or 1
+            if pagina == 1:
+                log.info("Modalidade %s: %s registros em %s páginas", modalidade,
+                         dados.get("totalRegistros"), total_paginas)
+            elif pagina % 20 == 0:
+                log.info("Modalidade %s: página %d/%d", modalidade, pagina, total_paginas)
             if pagina >= total_paginas:
                 return
             pagina += 1
